@@ -131,7 +131,7 @@ window.Sky = (function () {
     caught = m; mode = 'reveal'; meteors = []; frozenT = skyT;
     rv = { t0: now, x0: p.x, y0: p.y, m, others,
       parts: Array.from({ length: 110 }, () => ({ a: rand(0, 6.283), r0: rand(Math.min(W, H) * .3, Math.max(W, H) * .65), d: rand(0, 1.3), s: rand(.8, 2.4) })) };
-    if (onCatch) { const cb = onCatch; onCatch = null; cb(m.kind); }
+    if (onCatch) { const cb = onCatch; onCatch = null; try { cb(m.kind); } catch (e) { console.error(e); } }
   }
 
   /* ---------- 결과 공개 캔버스 연출 ---------- */

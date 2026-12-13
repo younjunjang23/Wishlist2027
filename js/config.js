@@ -85,7 +85,8 @@ window.CONFIG = {
       catch:   'assets/audio/catch.mp3',
       tension: 'assets/audio/tension.mp3',
       reveal:  'assets/audio/reveal.mp3',
-      click:   'assets/audio/click.mp3'     // 버튼 누르는 소리 · 별을 놓쳤을 때(빈 곳을 눌렀을 때)
+      click:   'assets/audio/click.mp3',    // 별을 놓쳤을 때(빈 곳을 눌렀을 때)
+      btn:     'assets/audio/btn.mp3'       // 버튼 누르는 소리 ('밤하늘 바라보기', '소원 빌기')
     }
   }
 };

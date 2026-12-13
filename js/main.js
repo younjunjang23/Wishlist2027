@@ -41,7 +41,7 @@
     e.preventDefault();
     const n = cleanNick(); if (!n || state.busy) return;
     state.nick = n;                                        // 이후 반복하는 동안 유지 (서버로 전송하지 않음)
-    Sound.init(); Sound.click();
+    Sound.init(); Sound.btn();
     $('#wishTitle').textContent = COPY.wishTitle(n);
     show('wish');
   });
@@ -66,7 +66,7 @@
   }
   wishGo.addEventListener('click', async () => {
     if (state.wishId == null || state.busy) return;
-    Sound.click();
+    Sound.btn();
     state.busy = true;
     await darkTransition(startGame);
     state.busy = false;
@@ -96,15 +96,16 @@
     const res = resolveResult(kind); state.result = res;
     const T = CONFIG.reveal, rd = reduce();
     Art.url(res.id).then((u) => { const i = new Image(); i.src = u; });   // 미리 로딩
-    Sound.catchBell(); Sound.duck(true);
-    after((T.moveStart) * 1000, () => Sound.tension(T.result - T.moveStart));
+    const safe = (fn) => { try { fn(); } catch (e) { console.error(e); } };    // 소리 오류가 화면 연출을 막지 않도록
+    safe(() => { Sound.catchBell(); Sound.duck(true); });
+    after((T.moveStart) * 1000, () => safe(() => Sound.tension(T.result - T.moveStart)));
     after(T.caughtText * 1000, () => { $('#revealA').textContent = COPY.revealCaught; $('#revealA').classList.add('show'); });
     after(T.wishText * 1000, () => { $('#revealB').textContent = COPY.revealWish; $('#revealB').classList.add('show'); });
     if (!rd) after((T.result - T.lightRise) * 1000, () => $('#flash').classList.add('on'));   // 부드럽게 차오르는 빛 (점멸 없음)
     after(T.result * 1000, () => revealResult(res, rd));
   }
   async function revealResult(res, rd) {
-    Sound.reveal();
+    try { Sound.reveal(); } catch (e) { console.error(e); }
     await fillResult(res);
     Sky.setMode('still');
     $('#revealA').classList.add('gone'); $('#revealB').classList.add('gone');
@@ -127,7 +128,7 @@
     $('#btnShare').textContent = COPY.share; $('#btnSave').textContent = COPY.save;
     const img = $('#rArt'); img.alt = res.alt;
     const url = await Art.url(res.id);
-    await new Promise((ok) => { img.onload = img.onerror = ok; img.src = url; });
+    await Promise.race([new Promise((ok) => { img.onload = img.onerror = ok; img.src = url; }), new Promise((ok) => setTimeout(ok, 1500))]);   // 이미지가 늦어도 연출이 멈추지 않게
   }
   function hideResult(instant) {
     const r = $('#result');

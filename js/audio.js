@@ -59,6 +59,7 @@ window.Sound = (function () {
       silentEl.play().catch(() => {});
     } catch (e) {}
     if (!ctx) return;
+    unlockSfx();
     if (streamEl && streamEl.paused) streamEl.play().catch(() => {});
     if (ok.ambient && files.ambient && files.ambient.paused && !document.hidden) files.ambient.play().catch(() => {});
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -68,54 +69,75 @@ window.Sound = (function () {
     } catch (e) {}
   }
 
-  /* 음원 파일 (assets/audio/*.mp3)
-     <audio> 요소는 iOS 무음 모드에서도 재생된다. 첫 제스처 안에서 한 번씩 재생해 '잠금 해제'한 뒤,
-     이후에는 타이머에서 불러도 재생된다. 파일이 없으면 합성음으로 대체. (iOS 는 volume 속성을 무시함) */
+  /* 음원 파일 (assets/audio/*.mp3) — <audio> 요소로 재생하므로 iOS 무음 모드에서도 소리가 난다.
+     iOS 는 '사용자 제스처 안에서 소리 내어 재생해 본' 요소만 이후 타이머(공개 연출 등)에서의 재생을 허용한다.
+       · 효과음용 요소 2개(A: 놓침·포획 / B: 긴장·공개)를 첫 제스처에서 실제로(음소거 없이) 한 번 재생해 두고
+         이후에는 src 만 바꿔 가며 재사용한다.
+       · 버튼음은 항상 버튼을 누르는 제스처 안에서 재생되므로 전용 요소를 쓴다.
+     파일이 없거나 재생이 거부되면 합성음으로 대신한다. (iOS 는 volume 속성을 무시함) */
+  const SFX_OF = { click: 'A', catch: 'A', tension: 'B', reveal: 'B' };
+  const sfx = {};
+  let btnEl = null, silentUrl = '';
+
   function loadFiles() {
-    Object.keys(cfg.files || {}).forEach((k) => {
-      try {
-        const a = new Audio();
-        a.preload = 'auto'; a.setAttribute('playsinline', ''); a.loop = (k === 'ambient');
-        a.src = cfg.files[k]; files[k] = a;
-        if (k === 'click') { a.addEventListener('error', () => { ok.click = false; }); return; }   // 클릭음은 첫 사용 때 재생하며 잠금 해제
-        if (k === 'ambient') {
-          a.volume = 0.5; a.muted = muted;
-          a.play().then(() => { ok.ambient = true; stopSynthAmbient(); }).catch(() => { ok.ambient = false; });
-        } else {
-          a.muted = true;                                   // 소리 없이 재생했다 멈춰서 잠금 해제
-          a.play().then(() => { ok[k] = true; if (a.__real) return; a.pause(); a.currentTime = 0; a.muted = muted; }).catch(() => { ok[k] = false; });
-        }
-        a.addEventListener('error', () => { ok[k] = false; });
-      } catch (e) {}
+    const f = cfg.files || {};
+    try {
+      sfx.A = new Audio(); sfx.B = new Audio();
+      [sfx.A, sfx.B].forEach((e) => { e.preload = 'auto'; e.setAttribute('playsinline', ''); });
+      if (f.btn) { btnEl = new Audio(f.btn); btnEl.preload = 'auto'; btnEl.setAttribute('playsinline', ''); }
+      if (f.ambient) {
+        const a = new Audio(f.ambient);
+        a.preload = 'auto'; a.setAttribute('playsinline', ''); a.loop = true; a.volume = 0.5; a.muted = muted;
+        files.ambient = a;
+        a.play().then(() => { ok.ambient = true; stopSynthAmbient(); }).catch(() => { ok.ambient = false; });
+        a.addEventListener('error', () => { ok.ambient = false; });
+      }
+      Object.keys(f).forEach((k) => { try { fetch(f[k], { cache: 'force-cache' }).catch(() => {}); } catch (e) {} });   // 미리 받아 두기(지연 방지)
+    } catch (e) {}
+  }
+
+  /* 효과음 요소 잠금 해제: 제스처 안에서 무음 아닌 짧은 소리를 실제로 재생 */
+  function unlockSfx() {
+    try { if (!silentUrl) silentUrl = silentWavUrl(); } catch (e) { return; }
+    Object.keys(sfx).forEach((n) => {
+      const el = sfx[n];
+      if (el.__unlocked || el.__busy || el.__k) return;
+      try { el.muted = false; el.loop = false; el.src = silentUrl; el.play().then(() => { el.__unlocked = true; }).catch(() => {}); } catch (e) {}
     });
   }
-  /* 버튼 누르는 소리 / 놓쳤을 때 소리 (같은 소리).
-     첫 호출이 사용자 제스처 안이면 그 자리에서 잠금 해제까지 된다. */
+
+  function playSfx(key, fb) {
+    const el = sfx[SFX_OF[key]], url = (cfg.files || {})[key];
+    if (!el || !url) return false;
+    try {
+      el.__busy = true; el.muted = muted; el.loop = false;
+      if (el.__k !== key) { el.src = url; el.__k = key; } else { try { el.currentTime = 0; } catch (e) {} }
+      el.onended = () => { el.__busy = false; };
+      el.onerror = () => { el.__busy = false; el.__k = null; if (fb) fb(); };
+      const p = el.play();
+      if (p && p.catch) p.catch((e) => { el.__busy = false; if (e && e.name === 'AbortError') return; if (fb) fb(); });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* 놓쳤을 때(빈 곳을 눌렀을 때) 소리 */
   let lastClick = 0;
   function click() {
     const now = Date.now(); if (now - lastClick < 70) return; lastClick = now;
-    const a = files.click;
-    if (a && ok.click !== false) {
-      try { a.currentTime = 0; a.muted = muted; a.play().then(() => { ok.click = true; }).catch(() => { ok.click = false; synthClick(); }); return; } catch (e) {}
-    }
-    synthClick();
+    if (!playSfx('click', synthClick)) synthClick();
   }
   function synthClick() { if (!ctx || muted) return; bell(1760, .22, .16, 0); bell(2637, .08, .1, 0); }
 
-  /* 파일 재생. 잠금 해제가 아직 끝나지 않았어도(ok 미정) 일단 재생을 시도하고,
-     실제로 거부됐을 때만 합성음(fb)으로 대신한다. 재생이 끝난 뒤에도 다시 잡으면 처음부터 다시 재생. */
-  function playFile(k, vol, fb) {
-    const a = files[k];
-    if (!a || ok[k] === false) return false;
-    try {
-      a.__real = true;                                     // 잠금 해제용 pause 가 이 재생을 끊지 않도록
-      a.muted = muted; if (vol != null) a.volume = vol;
-      try { if (!a.paused) a.pause(); a.currentTime = 0; } catch (e) {}
-      const p = a.play();
-      if (p && p.then) p.then(() => { ok[k] = true; }).catch(() => { ok[k] = false; if (fb) fb(); });
-      return true;
-    } catch (e) { ok[k] = false; return false; }
+  /* 버튼 누르는 소리 ('밤하늘 바라보기', '소원 빌기') — 놓쳤을 때 소리와 다른 소리 */
+  let lastBtn = 0;
+  function btn() {
+    const now = Date.now(); if (now - lastBtn < 200) return; lastBtn = now;
+    if (btnEl) {
+      try { btnEl.currentTime = 0; btnEl.muted = muted; const p = btnEl.play(); if (p && p.catch) p.catch(() => synthBtn()); return; } catch (e) {}
+    }
+    synthBtn();
   }
+  function synthBtn() { if (!ctx || muted) return; bell(659, .22, .3, 0); bell(988, .16, .3, .09); }
 
   /* ---------- 합성 소리 ---------- */
   function bell(freq, vol, dur, when, dest) {
@@ -159,13 +181,13 @@ window.Sound = (function () {
   /* 포획: 맑은 종소리 */
   function catchBell() {
     const syn = () => { bell(1318.5, .34, 2.6, 0); bell(1975.5, .18, 3, .06); bell(2637, .08, 3.2, .12); };
-    if (playFile('catch', null, syn)) return;
+    if (playSfx('catch', syn)) return;
     syn();
   }
 
   /* 결과 공개 직전: 긴장감이 고조되는 웅장한 사운드 */
   function tension(sec) {
-    if (playFile('tension', .9, () => synthTension(sec))) return;
+    if (playSfx('tension', () => synthTension(sec))) return;
     synthTension(sec);
   }
   function synthTension(sec) {
@@ -187,7 +209,7 @@ window.Sound = (function () {
 
   /* 결과 공개: 신성하고 극적인 효과음 (코믹/실패음 금지) */
   function reveal() {
-    if (playFile('reveal', null, synthReveal)) return;
+    if (playSfx('reveal', synthReveal)) return;
     synthReveal();
   }
   function synthReveal() {
@@ -216,8 +238,8 @@ window.Sound = (function () {
     muted = !!m;
     try { localStorage.setItem('wish27-muted', muted ? '1' : '0'); } catch (e) {}
     if (master) master.gain.value = muted ? 0 : 1;
-    Object.values(files).forEach((a) => { a.muted = muted; });
+    [files.ambient, sfx.A, sfx.B, btnEl].forEach((e) => { if (e) e.muted = muted; });
   }
 
-  return { init, unlock, click, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
+  return { init, unlock, click, btn, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
 })();
