@@ -29,6 +29,12 @@ window.CONFIG = {
     angleMax: 62
   },
 
+  /* ---- 점점 빨라지는 속도 ----
+     게임(또는 '다시 잡기') 시작 시점부터 별똥별 속도가 startFactor 에서 endFactor 까지
+     seconds 초에 걸쳐 서서히 빨라집니다. (1.0 = 위 meteor 설정 그대로)
+     끄려면 startFactor 와 endFactor 를 둘 다 1 로 두세요. */
+  ramp: { startFactor: 0.7, endFactor: 1.15, seconds: 40 },
+
   /* ---- 모바일(터치 기기) 난이도 ----
      터치 기기(pointer: coarse)에서는 위 meteor 값 위에 아래 값이 덮어써집니다.
      화면이 작은 모바일은 같은 시간 동안 이동하는 픽셀 거리가 짧아 더 쉬워지므로
@@ -36,11 +42,11 @@ window.CONFIG = {
      바꾸고 싶은 항목만 남기고 나머지는 지워도 됩니다. */
   mobile: {
     meteor: {
-      hitRadiusTouch: 17,    // 기본 24px → 17px
-      travelMin: 0.95,       // 기본 0.55~0.85 → 0.95~1.40 (더 빠르게 가로지름)
-      travelMax: 1.40,
-      durationMin: 0.7,      // 이동 시간도 약간 짧게
-      durationMax: 1.0,
+      hitRadiusTouch: 20,    // 기본 24px → 20px
+      travelMin: 0.85,       // 기본 0.55~0.85 → 0.85~1.25 (더 빠르게 가로지름)
+      travelMax: 1.25,
+      durationMin: 0.75,     // 이동 시간도 약간 짧게
+      durationMax: 1.05,
       spawnMin: 0.35,
       spawnMax: 1.3
     }

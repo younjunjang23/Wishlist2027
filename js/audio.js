@@ -83,7 +83,7 @@ window.Sound = (function () {
           a.play().then(() => { ok.ambient = true; stopSynthAmbient(); }).catch(() => { ok.ambient = false; });
         } else {
           a.muted = true;                                   // 소리 없이 재생했다 멈춰서 잠금 해제
-          a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = muted; ok[k] = true; }).catch(() => { ok[k] = false; });
+          a.play().then(() => { ok[k] = true; if (a.__real) return; a.pause(); a.currentTime = 0; a.muted = muted; }).catch(() => { ok[k] = false; });
         }
         a.addEventListener('error', () => { ok[k] = false; });
       } catch (e) {}
@@ -102,9 +102,19 @@ window.Sound = (function () {
   }
   function synthClick() { if (!ctx || muted) return; bell(1760, .22, .16, 0); bell(2637, .08, .1, 0); }
 
-  function playFile(k, vol) {
-    if (!ok[k] || !files[k]) return false;
-    try { const a = files[k]; a.currentTime = 0; a.muted = muted; if (vol != null) a.volume = vol; a.play().catch(() => {}); return true; } catch (e) { return false; }
+  /* 파일 재생. 잠금 해제가 아직 끝나지 않았어도(ok 미정) 일단 재생을 시도하고,
+     실제로 거부됐을 때만 합성음(fb)으로 대신한다. 재생이 끝난 뒤에도 다시 잡으면 처음부터 다시 재생. */
+  function playFile(k, vol, fb) {
+    const a = files[k];
+    if (!a || ok[k] === false) return false;
+    try {
+      a.__real = true;                                     // 잠금 해제용 pause 가 이 재생을 끊지 않도록
+      a.muted = muted; if (vol != null) a.volume = vol;
+      try { if (!a.paused) a.pause(); a.currentTime = 0; } catch (e) {}
+      const p = a.play();
+      if (p && p.then) p.then(() => { ok[k] = true; }).catch(() => { ok[k] = false; if (fb) fb(); });
+      return true;
+    } catch (e) { ok[k] = false; return false; }
   }
 
   /* ---------- 합성 소리 ---------- */
@@ -148,13 +158,17 @@ window.Sound = (function () {
 
   /* 포획: 맑은 종소리 */
   function catchBell() {
-    if (playFile('catch')) return;
-    bell(1318.5, .34, 2.6, 0); bell(1975.5, .18, 3, .06); bell(2637, .08, 3.2, .12);
+    const syn = () => { bell(1318.5, .34, 2.6, 0); bell(1975.5, .18, 3, .06); bell(2637, .08, 3.2, .12); };
+    if (playFile('catch', null, syn)) return;
+    syn();
   }
 
   /* 결과 공개 직전: 긴장감이 고조되는 웅장한 사운드 */
   function tension(sec) {
-    if (playFile('tension', .9)) return;
+    if (playFile('tension', .9, () => synthTension(sec))) return;
+    synthTension(sec);
+  }
+  function synthTension(sec) {
     if (!ctx) return;
     const t = ctx.currentTime;
     const g = ctx.createGain();
@@ -173,7 +187,10 @@ window.Sound = (function () {
 
   /* 결과 공개: 신성하고 극적인 효과음 (코믹/실패음 금지) */
   function reveal() {
-    if (playFile('reveal')) return;
+    if (playFile('reveal', null, synthReveal)) return;
+    synthReveal();
+  }
+  function synthReveal() {
     if (!ctx) return;
     const t = ctx.currentTime;
     const o = ctx.createOscillator(), g = ctx.createGain();

@@ -12,7 +12,8 @@ window.Sky = (function () {
   const coarseMQ = window.matchMedia('(pointer: coarse)');
   /* 터치 기기에서는 CONFIG.mobile.meteor 값으로 덮어쓴 난이도를 사용 */
   const MC = () => (coarseMQ.matches && C.mobile && C.mobile.meteor) ? Object.assign({}, C.meteor, C.mobile.meteor) : C.meteor;
-  let onMiss = null;
+  let onMiss = null, gameStart = 0;
+  const speedFactor = (now) => { const r = C.ramp || { startFactor: 1, endFactor: 1, seconds: 1 }; return r.startFactor + (r.endFactor - r.startFactor) * clamp((now - gameStart) / (r.seconds * 1000), 0, 1); };
 
   let W = 0, H = 0, dpr = 1;
   let mode = 'ambient', raf = 0;
@@ -79,7 +80,7 @@ window.Sky = (function () {
     if (Math.random() < .62) { y = -8; x = right ? rand(-.05 * W, .7 * W) : rand(.3 * W, 1.05 * W); }   // 위쪽 가장자리
     else { y = rand(0, H * .45); x = right ? -8 : W + 8; }                                              // 옆쪽 가장자리
     const kind = pickKind();
-    meteors.push({ x, y, dx, dy, dist: diag * rand(m.travelMin, m.travelMax), dur: rand(m.durationMin, m.durationMax) * 1000,
+    meteors.push({ x, y, dx, dy, dist: diag * rand(m.travelMin, m.travelMax), dur: rand(m.durationMin, m.durationMax) * 1000 / speedFactor(now),
       t0: now, headR: rand(m.headMin, m.headMax) / 2, tail: rand(m.tailMin, m.tailMax), kind });
   }
   function head(m, now) {
@@ -215,7 +216,7 @@ window.Sky = (function () {
   }
   function startGame(cb) {                                // 새 게임 시작 (재도전 시 완전 초기화)
     meteors = []; caught = null; rv = null; onCatch = cb; seq++;
-    nextSpawn = performance.now() + 700;
+    gameStart = performance.now(); nextSpawn = gameStart + 700;
     setMode('play');
   }
   function stopGame() { meteors = []; caught = null; rv = null; onCatch = null; }
