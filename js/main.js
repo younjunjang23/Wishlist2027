@@ -4,7 +4,7 @@
 (function () {
   const $ = (s) => document.querySelector(s);
   const pages = { intro: $('#page-intro'), wish: $('#page-wish'), game: $('#page-game') };
-  const state = { nick: '', wishId: null, result: null, fmt: 'post', busy: false };
+  const state = { nick: '', wishId: null, result: null, busy: false, prep: null, prepReady: null };
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* 타이머는 한곳에서 관리해서 재도전 시 확실히 초기화 */
@@ -107,6 +107,8 @@
   async function revealResult(res, rd) {
     try { Sound.reveal(); } catch (e) { console.error(e); }
     await fillResult(res);
+    state.prepReady = null;                                // 공유용 포스터를 미리 생성 (저장 버튼이 즉시 동작하도록)
+    state.prep = Share.prepare(res, $('#rOwner').textContent).then((p) => { state.prepReady = p; return p; }).catch((e) => { console.error(e); return null; });
     Sky.setMode('still');
     $('#revealA').classList.add('gone'); $('#revealB').classList.add('gone');
     $('#mute').classList.add('paper');
@@ -149,22 +151,19 @@
     state.busy = false;
   });
 
-  /* 이미지 저장 / 공유 */
-  document.querySelectorAll('.fmt button').forEach((b) => b.addEventListener('click', () => {
-    state.fmt = b.dataset.fmt;
-    document.querySelectorAll('.fmt button').forEach((x) => x.setAttribute('aria-checked', x === b ? 'true' : 'false'));
-  }));
+  /* 이미지 저장 / 공유 — 포스터는 결과 공개 때 미리 만들어 두고, 버튼을 누르면 바로 저장·공유한다. */
   async function guarded(btn, fn) {
     if (btn.disabled) return; btn.disabled = true;
-    try { await fn(); } catch (e) { console.error(e); toast(COPY.toastFail); }
+    try { await fn(); } catch (e) { console.error(e); if (!(e && e.code === 'declined')) toast(COPY.toastFail); }
     btn.disabled = false;
   }
-  $('#btnSave').addEventListener('click', () => guarded($('#btnSave'), async () => {
-    await Share.save(state.result, ownerText(), state.fmt); toast(COPY.toastSaved);
+  $('#btnSave').addEventListener('click', () => guarded($('#btnSave'), () => {
+    if (state.prepReady) return Share.save(state.prepReady).then(() => toast(COPY.toastSaved));   // 동기적으로 바로 저장
+    return state.prep.then((p) => { if (!p) throw new Error('prepare'); return Share.save(p); }).then(() => toast(COPY.toastSaved));
   }));
-  $('#btnShare').addEventListener('click', () => guarded($('#btnShare'), async () => {
-    const r = await Share.share(state.result, ownerText(), state.fmt);
-    if (r === 'copied') toast(COPY.toastLinkCopied);
+  $('#btnShare').addEventListener('click', () => guarded($('#btnShare'), () => {
+    if (state.prepReady) return Share.share(state.prepReady).then((r) => { if (r === 'copied') toast(COPY.toastLinkCopied); });
+    return state.prep.then((p) => { if (!p) throw new Error('prepare'); return Share.share(p); }).then((r) => { if (r === 'copied') toast(COPY.toastLinkCopied); });
   }));
 
   /* ---------- 음소거 ---------- */

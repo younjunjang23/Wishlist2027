@@ -85,7 +85,7 @@ Node 가 있다면 `npx serve .` 도 됩니다. 웹폰트(Nanum Myeongjo, Jua)�
 - `css/style.css` 맨 위 `:root` 의 `--font-serif`(밤하늘 구간), `--font-hand`(결과 구간), 색상 변수를 수정합니다.
 - 웹폰트를 바꾸면 `index.html` 의 Google Fonts `<link>` 도 함께 바꿔 주세요.
 - 공유 이미지의 폰트는 `js/share.js` 상단의 `FONT_TITLE`, `FONT_SERIF` 에서 지정합니다.
-- 공유 이미지 레이아웃(여백, 글자 크기)은 `js/share.js` 의 `render()` 에서 조정합니다.
+- 공유 이미지는 1080×1350 한 가지 규격입니다. 레이아웃(여백, 글자 크기)은 `js/share.js` 의 `render()` 에서 조정합니다.
 
 ## 사운드
 

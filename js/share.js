@@ -93,12 +93,30 @@ window.Share = (function () {
 
   const toBlob = (cv) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
 
-  async function save(result, ownerText, fmt) {
-    const blob = await toBlob(await render(result, ownerText, fmt));
-    const a = document.createElement('a'), url = URL.createObjectURL(blob);
-    a.href = url; a.download = `wish2027-${result.id}-${fmt}.png`;
+  /* 결과가 공개될 때 포스터 PNG 를 미리 만들어 둔다.
+     (저장·공유 버튼을 누르는 순간 곧바로 동작해야 아이폰 사파리가 '다운로드'로 인정한다.
+      버튼을 누른 뒤에 이미지를 만들면 사용자 제스처가 끝나 이미지 화면이 열려 버린다.) */
+  let lastUrl = '';
+  async function prepare(result, ownerText) {
+    const blob = await toBlob(await render(result, ownerText, 'post'));
+    if (lastUrl) { try { URL.revokeObjectURL(lastUrl); } catch (e) {} }
+    lastUrl = URL.createObjectURL(blob);
+    const name = `wish2027-${result.id}.png`;
+    return { blob, url: lastUrl, name, file: new File([blob], name, { type: 'image/png' }) };
+  }
+
+  /* 이미지 저장: 이미 만들어 둔 PNG 를 같은 제스처 안에서 바로 내려받는다. */
+  function save(prep) {
+    if (window.claude && window.claude.use) {                 // Claude 아티팩트 안에서는 downloads 기능 사용
+      return window.claude.use('downloads').then((dl) => {
+        if (!dl) throw new Error('downloads unavailable');
+        return dl.save({ filename: prep.name, data: prep.blob });
+      });
+    }
+    const a = document.createElement('a');
+    a.href = prep.url; a.download = prep.name; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return Promise.resolve();
   }
 
   async function copyLink() {
@@ -110,19 +128,17 @@ window.Share = (function () {
     } catch (e) { return false; }
   }
 
-  /* 반환: 'shared' | 'copied' | 'cancelled' */
-  async function share(result, ownerText, fmt) {
+  /* 공유: navigator.share 를 버튼을 누른 제스처 안에서 바로 호출. 반환: 'shared' | 'copied' | 'cancelled' */
+  function share(prep) {
     const url = siteUrl(), title = COPY.posterTitle;
+    const fallback = async () => ((await copyLink()) ? 'copied' : 'cancelled');
     if (navigator.share) {
-      try {
-        const blob = await toBlob(await render(result, ownerText, fmt));
-        const file = new File([blob], `wish2027-${result.id}.png`, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title, text: title, url }); return 'shared'; }
-        await navigator.share({ title, text: title, url }); return 'shared';
-      } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+      const withFile = navigator.canShare && navigator.canShare({ files: [prep.file] });
+      const data = withFile ? { files: [prep.file], title, text: title, url } : { title, text: title, url };
+      return navigator.share(data).then(() => 'shared').catch((e) => (e && e.name === 'AbortError' ? 'cancelled' : fallback()));
     }
-    return (await copyLink()) ? 'copied' : 'cancelled';
+    return fallback();
   }
 
-  return { render, save, share, copyLink, siteUrl };
+  return { render, prepare, save, share, copyLink, siteUrl };
 })();
