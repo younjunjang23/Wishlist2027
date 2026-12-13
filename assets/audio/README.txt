@@ -1,1 +1,1 @@
-선택: ambient.mp3 / catch.mp3 / tension.mp3 / reveal.mp3 를 넣으세요.
+assets/audio/ 의 mp3 4개(ambient, catch, tension, reveal)는 합성된 기본 음원입니다. 같은 이름으로 교체하면 됩니다.

@@ -60,6 +60,7 @@ window.Sound = (function () {
     } catch (e) {}
     if (!ctx) return;
     if (streamEl && streamEl.paused) streamEl.play().catch(() => {});
+    if (ok.ambient && files.ambient && files.ambient.paused && !document.hidden) files.ambient.play().catch(() => {});
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     try {                                                   // 무음 버퍼 한 번 재생(iOS 잠금 해제)
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
@@ -67,27 +68,29 @@ window.Sound = (function () {
     } catch (e) {}
   }
 
-  /* 선택적 음원 파일 */
+  /* 음원 파일 (assets/audio/*.mp3)
+     <audio> 요소는 iOS 무음 모드에서도 재생된다. 첫 제스처 안에서 한 번씩 재생해 '잠금 해제'한 뒤,
+     이후에는 타이머에서 불러도 재생된다. 파일이 없으면 합성음으로 대체. (iOS 는 volume 속성을 무시함) */
   function loadFiles() {
     Object.keys(cfg.files || {}).forEach((k) => {
       try {
         const a = new Audio();
-        a.preload = 'auto'; a.muted = muted;
-        if (k === 'ambient') a.loop = true;
-        a.addEventListener('canplaythrough', () => { ok[k] = true; if (k === 'ambient') useFileAmbient(); }, { once: true });
+        a.preload = 'auto'; a.setAttribute('playsinline', ''); a.loop = (k === 'ambient');
+        a.src = cfg.files[k]; files[k] = a;
+        if (k === 'ambient') {
+          a.volume = 0.5; a.muted = muted;
+          a.play().then(() => { ok.ambient = true; stopSynthAmbient(); }).catch(() => { ok.ambient = false; });
+        } else {
+          a.muted = true;                                   // 소리 없이 재생했다 멈춰서 잠금 해제
+          a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = muted; ok[k] = true; }).catch(() => { ok[k] = false; });
+        }
         a.addEventListener('error', () => { ok[k] = false; });
-        a.src = cfg.files[k];
-        files[k] = a;
       } catch (e) {}
     });
   }
   function playFile(k, vol) {
     if (!ok[k] || !files[k]) return false;
-    try { files[k].currentTime = 0; files[k].volume = vol == null ? 1 : vol; files[k].muted = muted; files[k].play().catch(() => {}); return true; } catch (e) { return false; }
-  }
-  function useFileAmbient() {
-    stopSynthAmbient();
-    try { files.ambient.volume = 0.5; files.ambient.muted = muted; files.ambient.play().catch(() => {}); } catch (e) {}
+    try { const a = files[k]; a.currentTime = 0; a.muted = muted; if (vol != null) a.volume = vol; a.play().catch(() => {}); return true; } catch (e) { return false; }
   }
 
   /* ---------- 합성 소리 ---------- */
