@@ -16,7 +16,7 @@ window.COPY = {
   share: '공유',
   save: '이미지 저장',
   posterTitle: '2027년, 소원을 빌어보세요.',
-  toastLinkCopied: '링크를 복사했어요. 이미지는 ‘이미지 저장’으로 받을 수 있어요.',
+  toastLinkCopied: '링크를 복사했어요.',
   toastSaved: '이미지를 저장했어요.',
   toastFail: '이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.'
 };

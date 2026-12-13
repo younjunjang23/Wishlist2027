@@ -127,7 +127,7 @@
     $('#rOwner').textContent = junk ? COPY.ownerJunk(state.nick, res.name) : COPY.ownerNormal(state.nick);
     $('#rMsg').textContent = res.message;
     $('#btnAgain').textContent = junk ? COPY.againJunk : COPY.againNormal;
-    $('#btnShare').textContent = COPY.share; $('#btnSave').textContent = COPY.save;
+    $('#btnShare').textContent = COPY.share;
     const img = $('#rArt'); img.alt = res.alt;
     const url = await Art.url(res.id);
     await Promise.race([new Promise((ok) => { img.onload = img.onerror = ok; img.src = url; }), new Promise((ok) => setTimeout(ok, 1500))]);   // 이미지가 늦어도 연출이 멈추지 않게
@@ -157,10 +157,6 @@
     try { await fn(); } catch (e) { console.error(e); if (!(e && e.code === 'declined')) toast(COPY.toastFail); }
     btn.disabled = false;
   }
-  $('#btnSave').addEventListener('click', () => guarded($('#btnSave'), () => {
-    if (state.prepReady) return Share.save(state.prepReady).then(() => toast(COPY.toastSaved));   // 동기적으로 바로 저장
-    return state.prep.then((p) => { if (!p) throw new Error('prepare'); return Share.save(p); }).then(() => toast(COPY.toastSaved));
-  }));
   $('#btnShare').addEventListener('click', () => guarded($('#btnShare'), () => {
     if (state.prepReady) return Share.share(state.prepReady).then((r) => { if (r === 'copied') toast(COPY.toastLinkCopied); });
     return state.prep.then((p) => { if (!p) throw new Error('prepare'); return Share.share(p); }).then((r) => { if (r === 'copied') toast(COPY.toastLinkCopied); });
