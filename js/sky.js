@@ -9,6 +9,10 @@ window.Sky = (function () {
   const cv = document.getElementById('sky');
   const ctx = cv.getContext('2d');
   const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const coarseMQ = window.matchMedia('(pointer: coarse)');
+  /* 터치 기기에서는 CONFIG.mobile.meteor 값으로 덮어쓴 난이도를 사용 */
+  const MC = () => (coarseMQ.matches && C.mobile && C.mobile.meteor) ? Object.assign({}, C.meteor, C.mobile.meteor) : C.meteor;
+  let onMiss = null;
 
   let W = 0, H = 0, dpr = 1;
   let mode = 'ambient', raf = 0;
@@ -67,7 +71,7 @@ window.Sky = (function () {
     return 'starfish';
   }
   function spawn(now) {
-    const m = C.meteor, diag = Math.hypot(W, H);
+    const m = MC(), diag = Math.hypot(W, H);
     const right = Math.random() < .5;
     const ang = rand(m.angleMin, m.angleMax) * Math.PI / 180;
     const dx = (right ? 1 : -1) * Math.cos(ang), dy = Math.sin(ang);
@@ -106,7 +110,7 @@ window.Sky = (function () {
     e.preventDefault();
     const now = performance.now(), r = cv.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
-    const R = e.pointerType === 'mouse' ? C.meteor.hitRadiusMouse : C.meteor.hitRadiusTouch;
+    const mc = MC(), R = e.pointerType === 'mouse' ? mc.hitRadiusMouse : mc.hitRadiusTouch;
     let best = null, bd = Infinity, bp = null;
     for (const m of meteors) {
       const p = head(m, now);
@@ -115,6 +119,7 @@ window.Sky = (function () {
       if (d <= R && d < bd) { best = m; bd = d; bp = p; }
     }
     if (best) doCatch(best, bp, now);
+    else if (onMiss) onMiss();                          // 놓쳤을 때: 안내 문구 없이 소리만
   }
   function doCatch(m, p, now) {
     if (caught) return;                                 // 중복 포획 방지
@@ -190,7 +195,8 @@ window.Sky = (function () {
     if (mode === 'play' && !caught) {
       for (let i = meteors.length - 1; i >= 0; i--) if (now - meteors[i].t0 > meteors[i].dur) meteors.splice(i, 1);
       if (now >= nextSpawn) {
-        if (meteors.length < C.meteor.maxConcurrent) { spawn(now); nextSpawn = now + rand(C.meteor.spawnMin, C.meteor.spawnMax) * 1000; }
+        const mc = MC();
+        if (meteors.length < mc.maxConcurrent) { spawn(now); nextSpawn = now + rand(mc.spawnMin, mc.spawnMax) * 1000; }
         else nextSpawn = now + 80;
       }
     }
@@ -219,7 +225,7 @@ window.Sky = (function () {
   makeStars(); resize(); setMode('ambient');
 
   return {
-    setMode, startGame, stopGame,
+    setMode, startGame, stopGame, setOnMiss(fn) { onMiss = fn; },
     /* 테스트·디버그용: 현재 머리 위치 */
     heads() { const now = performance.now(); return meteors.map((m) => { const p = head(m, now); return { x: p.x, y: p.y, u: p.u, kind: m.kind }; }); }
   };

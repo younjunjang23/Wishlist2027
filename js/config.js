@@ -29,6 +29,23 @@ window.CONFIG = {
     angleMax: 62
   },
 
+  /* ---- 모바일(터치 기기) 난이도 ----
+     터치 기기(pointer: coarse)에서는 위 meteor 값 위에 아래 값이 덮어써집니다.
+     화면이 작은 모바일은 같은 시간 동안 이동하는 픽셀 거리가 짧아 더 쉬워지므로
+     이동 거리를 늘려 체감 속도를 PC 에 가깝게 맞추고, 터치 판정 반경을 줄였습니다.
+     바꾸고 싶은 항목만 남기고 나머지는 지워도 됩니다. */
+  mobile: {
+    meteor: {
+      hitRadiusTouch: 17,    // 기본 24px → 17px
+      travelMin: 0.95,       // 기본 0.55~0.85 → 0.95~1.40 (더 빠르게 가로지름)
+      travelMax: 1.40,
+      durationMin: 0.7,      // 이동 시간도 약간 짧게
+      durationMax: 1.0,
+      spawnMin: 0.35,
+      spawnMax: 1.3
+    }
+  },
+
   /* ---- 별똥별 종류 확률 (합계 1.0) ---- */
   chance: {
     normal: 0.70,
@@ -61,7 +78,8 @@ window.CONFIG = {
       ambient: 'assets/audio/ambient.mp3',
       catch:   'assets/audio/catch.mp3',
       tension: 'assets/audio/tension.mp3',
-      reveal:  'assets/audio/reveal.mp3'
+      reveal:  'assets/audio/reveal.mp3',
+      click:   'assets/audio/click.mp3'     // 버튼 누르는 소리 · 별을 놓쳤을 때(빈 곳을 눌렀을 때)
     }
   }
 };

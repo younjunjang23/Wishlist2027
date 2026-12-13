@@ -41,7 +41,7 @@
     e.preventDefault();
     const n = cleanNick(); if (!n || state.busy) return;
     state.nick = n;                                        // 이후 반복하는 동안 유지 (서버로 전송하지 않음)
-    Sound.init();
+    Sound.init(); Sound.click();
     $('#wishTitle').textContent = COPY.wishTitle(n);
     show('wish');
   });
@@ -66,6 +66,7 @@
   }
   wishGo.addEventListener('click', async () => {
     if (state.wishId == null || state.busy) return;
+    Sound.click();
     state.busy = true;
     await darkTransition(startGame);
     state.busy = false;
@@ -78,6 +79,7 @@
     $('#wishTag').textContent = WISHES.find((w) => w.id === state.wishId).name;
     show('game');
     Sound.duck(false);
+    Sky.setOnMiss(() => Sound.click());                    // 별을 못 잡아도 소리만 난다 (실패 안내 없음)
     Sky.startGame(onCatch);
   }
 

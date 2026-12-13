@@ -77,6 +77,7 @@ window.Sound = (function () {
         const a = new Audio();
         a.preload = 'auto'; a.setAttribute('playsinline', ''); a.loop = (k === 'ambient');
         a.src = cfg.files[k]; files[k] = a;
+        if (k === 'click') { a.addEventListener('error', () => { ok.click = false; }); return; }   // 클릭음은 첫 사용 때 재생하며 잠금 해제
         if (k === 'ambient') {
           a.volume = 0.5; a.muted = muted;
           a.play().then(() => { ok.ambient = true; stopSynthAmbient(); }).catch(() => { ok.ambient = false; });
@@ -88,6 +89,19 @@ window.Sound = (function () {
       } catch (e) {}
     });
   }
+  /* 버튼 누르는 소리 / 놓쳤을 때 소리 (같은 소리).
+     첫 호출이 사용자 제스처 안이면 그 자리에서 잠금 해제까지 된다. */
+  let lastClick = 0;
+  function click() {
+    const now = Date.now(); if (now - lastClick < 70) return; lastClick = now;
+    const a = files.click;
+    if (a && ok.click !== false) {
+      try { a.currentTime = 0; a.muted = muted; a.play().then(() => { ok.click = true; }).catch(() => { ok.click = false; synthClick(); }); return; } catch (e) {}
+    }
+    synthClick();
+  }
+  function synthClick() { if (!ctx || muted) return; bell(1760, .22, .16, 0); bell(2637, .08, .1, 0); }
+
   function playFile(k, vol) {
     if (!ok[k] || !files[k]) return false;
     try { const a = files[k]; a.currentTime = 0; a.muted = muted; if (vol != null) a.volume = vol; a.play().catch(() => {}); return true; } catch (e) { return false; }
@@ -188,5 +202,5 @@ window.Sound = (function () {
     Object.values(files).forEach((a) => { a.muted = muted; });
   }
 
-  return { init, unlock, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
+  return { init, unlock, click, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
 })();
