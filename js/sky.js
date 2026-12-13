@@ -84,7 +84,9 @@ window.Sky = (function () {
       t0: now, headR: rand(m.headMin, m.headMax) / 2, tail: rand(m.tailMin, m.tailMax), kind });
   }
   function head(m, now) {
-    const u = (now - m.t0) / m.dur, d = m.dist * u;
+    const u = (now - m.t0) / m.dur;
+    const e = u > 0 ? Math.pow(u, MC().accel || 1) : u;      // 한 개의 별똥별 안에서: 처음엔 느리게, 갈수록 빠르게
+    const d = m.dist * e;
     return { x: m.x + m.dx * d, y: m.y + m.dy * d, u };
   }
   function drawMeteor(m, hx, hy, alpha, tailScale) {

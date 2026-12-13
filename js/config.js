@@ -26,14 +26,14 @@ window.CONFIG = {
     travelMin: 0.55,       // 이동 거리 = 화면 대각선 × (min~max)
     travelMax: 0.85,
     angleMin: 28,          // 대각선 각도(도, 수평 기준)
-    angleMax: 62
+    angleMax: 62,
+    accel: 1.6             // 별똥별 하나가 떨어지는 동안의 가속. 1 = 일정한 속도, 클수록 처음엔 느리고 끝에 훨씬 빠름
   },
 
-  /* ---- 점점 빨라지는 속도 ----
-     게임(또는 '다시 잡기') 시작 시점부터 별똥별 속도가 startFactor 에서 endFactor 까지
-     seconds 초에 걸쳐 서서히 빨라집니다. (1.0 = 위 meteor 설정 그대로)
-     끄려면 startFactor 와 endFactor 를 둘 다 1 로 두세요. */
-  ramp: { startFactor: 0.7, endFactor: 1.15, seconds: 40 },
+  /* ---- 게임 전체 속도 변화 (기본 꺼짐) ----
+     게임 시작부터 seconds 초에 걸쳐 모든 별똥별의 속도를 startFactor → endFactor 로 바꿉니다.
+     (별똥별 '하나'의 가속은 meteor.accel 입니다.) */
+  ramp: { startFactor: 1, endFactor: 1, seconds: 40 },
 
   /* ---- 모바일(터치 기기) 난이도 ----
      터치 기기(pointer: coarse)에서는 위 meteor 값 위에 아래 값이 덮어써집니다.
