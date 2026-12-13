@@ -24,10 +24,30 @@ window.Sound = (function () {
     } catch (e) { ctx = null; }
     loadFiles();
     startAmbient();
+    unlock();
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
-      if (document.hidden) ctx.suspend(); else ctx.resume();
+      if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {});
     });
+  }
+
+  /* 모바일(특히 iOS) 대응
+     - AudioContext 는 사용자 제스처 안에서 resume() 해야 소리가 난다.
+     - iOS 무음 스위치가 켜져 있어도 나도록 '미디어 재생' 오디오 세션으로 전환한다. */
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';
+  let silentEl = null;
+  function unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+      silentEl.play().catch(() => {});
+    } catch (e) {}
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    try {                                                   // 무음 버퍼 한 번 재생(iOS 잠금 해제)
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+      src.buffer = b; src.connect(ctx.destination); src.start(0);
+    } catch (e) {}
   }
 
   /* 선택적 음원 파일 */
@@ -148,5 +168,5 @@ window.Sound = (function () {
     Object.values(files).forEach((a) => { a.muted = muted; });
   }
 
-  return { init, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
+  return { init, unlock, catchBell, tension, reveal, duck, setMuted, isMuted: () => muted };
 })();

@@ -170,5 +170,6 @@
   muteBtn.addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.isMuted()); paint(); });
   paint();
   /* 첫 인터랙션 이후 사운드 허용 */
-  window.addEventListener('pointerdown', () => Sound.init(), { once: true });
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) =>
+    window.addEventListener(ev, () => { Sound.init(); Sound.unlock(); }, { passive: true }));   // 모바일은 제스처마다 오디오를 깨워줘야 안전
 })();
