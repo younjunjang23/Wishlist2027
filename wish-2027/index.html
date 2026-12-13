@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2027년, 소원을 빌어보세요.</title>
+  <meta name="description" content="밤하늘을 수놓는 수많은 별똥별. 그중 하나를 잡으면 당신의 소원이 이루어집니다.">
+  <meta property="og:title" content="2027년, 소원을 빌어보세요.">
+  <meta property="og:description" content="밤하늘을 수놓는 수많은 별똥별. 그중 하나를 잡으면 당신의 소원이 이루어집니다.">
+  <meta name="theme-color" content="#02040c">
+
+  <!-- 웹폰트: 바꾸려면 아래 링크와 css/style.css 맨 위의 --font-* 변수를 함께 수정하세요. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="fade" aria-hidden="true"></div>
+
+  <button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/>
+      <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.8a7.5 7.5 0 0 1 0 10.4"/>
+      <path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
+    </svg>
+  </button>
+
+  <!-- Page 01 — 인트로 -->
+  <section class="page active" id="page-intro" aria-labelledby="introTitle">
+    <div class="center">
+      <h1 id="introTitle" class="title">2027년, 소원을 빌어보세요.</h1>
+      <p class="sub">밤하늘을 수놓는 수많은 별똥별.<br>그중 하나를 잡으면 당신의 소원이 이루어집니다.</p>
+      <form id="introForm" autocomplete="off">
+        <label class="sr" for="nick">이름 또는 닉네임</label>
+        <input id="nick" name="nick" type="text" maxlength="16" placeholder="이름 또는 닉네임" spellcheck="false" enterkeyhint="go">
+        <button id="introGo" class="ghost" type="submit" disabled>밤하늘 바라보기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Page 02 — 소원 선택 -->
+  <section class="page" id="page-wish" aria-labelledby="wishTitle">
+    <div class="center wide">
+      <h2 id="wishTitle" class="title small"></h2>
+      <ul id="wishList" class="wishes" role="radiogroup" aria-labelledby="wishTitle"></ul>
+      <button id="wishGo" class="ghost" type="button" disabled>소원 빌기</button>
+    </div>
+  </section>
+
+  <!-- Page 03 — 별똥별 잡기 (캔버스는 위에 고정) -->
+  <section class="page" id="page-game" aria-label="별똥별 잡기">
+    <p id="wishTag" class="wish-tag"></p>
+    <p class="hint">별똥별이 사라지기 전에 잡으세요.</p>
+  </section>
+
+  <!-- Page 04 — 결과 공개 연출 -->
+  <section id="reveal" aria-live="polite">
+    <p id="revealA" class="rv">별똥별을 잡았습니다.</p>
+    <p id="revealB" class="rv">당신의 소원이 이루어집니다.</p>
+  </section>
+  <div id="flash" aria-hidden="true"></div>
+
+  <!-- 결과 팝업 -->
+  <section id="result" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rName">
+      <p id="rCongrats" class="congrats"></p>
+      <h2 id="rName" class="rname"><span></span></h2>
+      <div class="art"><img id="rArt" alt="" draggable="false"></div>
+      <p id="rOwner" class="owner"></p>
+      <p id="rMsg" class="rmsg"></p>
+      <div class="actions">
+        <button id="btnAgain" class="hand" type="button"></button>
+        <button id="btnShare" class="hand alt" type="button">공유</button>
+        <button id="btnSave" class="hand alt" type="button">이미지 저장</button>
+      </div>
+      <div class="fmt" role="radiogroup" aria-label="이미지 규격">
+        <button type="button" role="radio" aria-checked="true" data-fmt="post">게시물 1080×1350</button>
+        <button type="button" role="radio" aria-checked="false" data-fmt="story">스토리 1080×1920</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
