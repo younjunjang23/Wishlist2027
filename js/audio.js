@@ -7,6 +7,8 @@
 window.Sound = (function () {
   const cfg = CONFIG.sound;
   let ctx = null, master = null, ambBus = null, started = false, muted = false;
+  const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let streamEl = null;
   let sparkleTimer = 0, synthAmbient = [], files = {}, ok = {};
   try { muted = localStorage.getItem('wish27-muted') === '1'; } catch (e) {}
 
@@ -19,7 +21,14 @@ window.Sound = (function () {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
+      /* iOS: 무음 스위치는 WebAudio 만 막고 <audio> 재생은 막지 않는다.
+         그래서 소리를 MediaStream 으로 보내 <audio> 요소로 재생한다. */
+      if (IS_IOS && ctx.createMediaStreamDestination) {
+        const msd = ctx.createMediaStreamDestination();
+        master.connect(msd);
+        streamEl = new Audio(); streamEl.setAttribute('playsinline', ''); streamEl.srcObject = msd.stream;
+      } else master.connect(ctx.destination);
       ambBus = ctx.createGain(); ambBus.gain.value = 1; ambBus.connect(master);
     } catch (e) { ctx = null; }
     loadFiles();
@@ -34,15 +43,23 @@ window.Sound = (function () {
   /* 모바일(특히 iOS) 대응
      - AudioContext 는 사용자 제스처 안에서 resume() 해야 소리가 난다.
      - iOS 무음 스위치가 켜져 있어도 나도록 '미디어 재생' 오디오 세션으로 전환한다. */
-  const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';
+  function silentWavUrl() {                                  // 거의 들리지 않는 1초짜리 wav (완전 무음은 무시되는 기기가 있음)
+    const n = 8000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, t) => { for (let k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (let k = 0; k < n; k++) v.setUint8(44 + k, 128 + (k % 2));
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
   let silentEl = null;
   function unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     try {
-      if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+      if (!silentEl) { silentEl = new Audio(silentWavUrl()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
       silentEl.play().catch(() => {});
     } catch (e) {}
     if (!ctx) return;
+    if (streamEl && streamEl.paused) streamEl.play().catch(() => {});
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     try {                                                   // 무음 버퍼 한 번 재생(iOS 잠금 해제)
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
