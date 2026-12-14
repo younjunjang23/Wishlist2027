@@ -21,7 +21,7 @@ window.CONFIG = {
     headMax: 8,
     tailMin: 80,           // 꼬리 길이(px)
     tailMax: 160,
-    hitRadiusMouse: 14,    // PC 클릭 판정 반경(px)
+    hitRadiusMouse: 16,    // PC 클릭 판정 반경(px)
     hitRadiusTouch: 24,    // 모바일 터치 판정 반경(px)
     travelMin: 0.55,       // 이동 거리 = 화면 대각선 × (min~max)
     travelMax: 0.85,
@@ -42,11 +42,11 @@ window.CONFIG = {
      바꾸고 싶은 항목만 남기고 나머지는 지워도 됩니다. */
   mobile: {
     meteor: {
-      hitRadiusTouch: 20,    // 기본 24px → 20px
-      travelMin: 0.85,       // 기본 0.55~0.85 → 0.85~1.25 (더 빠르게 가로지름)
-      travelMax: 1.25,
-      durationMin: 0.75,     // 이동 시간도 약간 짧게
-      durationMax: 1.05,
+      hitRadiusTouch: 23,    // 기본 24px → 23px
+      travelMin: 0.75,       // 기본 0.55~0.85 → 0.75~1.1 (조금 더 빠르게 가로지름)
+      travelMax: 1.1,
+      durationMin: 0.85,     // 이동 시간도 약간 짧게
+      durationMax: 1.15,
       spawnMin: 0.35,
       spawnMax: 1.3
     }
