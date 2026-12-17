@@ -12,8 +12,8 @@ window.CONFIG = {
 
   /* ---- 별똥별 ---- */
   meteor: {
-    durationMin: 2.0,      // 이동 시간(초)
-    durationMax: 3.0,
+    durationMin: 0.8,      // 이동 시간(초)
+    durationMax: 1.2,
     spawnMin: 0.4,         // 등장 간격(초)
     spawnMax: 1.5,
     maxConcurrent: 3,      // 동시 등장 최대 개수
@@ -45,8 +45,8 @@ window.CONFIG = {
       hitRadiusTouch: 23,    // 기본 24px → 23px
       travelMin: 0.75,       // 기본 0.55~0.85 → 0.75~1.1 (조금 더 빠르게 가로지름)
       travelMax: 1.1,
-      durationMin: 2.2,     // 이동 시간도 약간 짧게
-      durationMax: 3.0,
+      durationMin: 0.85,     // 이동 시간도 약간 짧게
+      durationMax: 1.15,
       spawnMin: 0.35,
       spawnMax: 1.3
     }
